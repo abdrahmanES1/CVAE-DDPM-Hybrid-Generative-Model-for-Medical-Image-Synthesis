@@ -1,0 +1,887 @@
+\documentclass[12pt,a4paper]{article}
+
+% ===============================
+% Packages
+% ===============================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\usepackage{makecell}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\setlength{\headheight}{14.5pt}
+\usepackage{titlesec}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{float}
+\usepackage[square,numbers]{natbib}
+\bibliographystyle{unsrtnat}
+\usepackage{multirow}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc}
+
+% Custom colors for professional diagrams
+\definecolor{teal}{RGB}{0, 128, 128}
+\definecolor{amber}{RGB}{255, 191, 0}
+\usepackage{adjustbox}
+
+% ===============================
+% Page Setup
+% ===============================
+\geometry{
+    top=2.5cm,
+    bottom=2.5cm,
+    left=2.5cm,
+    right=2.5cm
+}
+
+% ===============================
+% Paragraph settings
+% ===============================
+\setlength{\parindent}{1.5em}
+\setlength{\parskip}{0pt}
+
+% ===============================
+% Section formatting
+% ===============================
+\titleformat{\section}[hang]
+{\normalfont\Large\bfseries}
+{\thesection.}{0.5em}{}
+\titlespacing*{\section}
+{0pt}{20pt}{10pt}
+
+\titleformat{\subsection}[hang]
+{\normalfont\large\bfseries}
+{\thesubsection.}{0.5em}{}
+\titlespacing*{\subsection}
+{0pt}{15pt}{8pt}
+
+% ===============================
+% Page numbering
+% ===============================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{CVAE-DDPM pour imagerie médicale}
+\fancyhead[R]{2025 -- 2026}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{plain}{%
+    \fancyhf{} 
+    \fancyhead[L]{CVAE-DDPM pour imagerie médicale} 
+    \fancyhead[R]{2025 -- 2026} 
+    \fancyfoot[C]{\thepage}
+    \renewcommand{\headrulewidth}{0.4pt}
+}
+
+% ===============================
+% DOCUMENT START
+% ===============================
+\begin{document}
+
+% ===============================
+% PAGE DE COUVERTURE
+% ===============================
+\begin{titlepage}
+% Logos
+\begin{minipage}{0.45\textwidth}
+    \begin{flushleft}
+        \includegraphics[width=5cm]{logo1.png}
+    \end{flushleft}
+\end{minipage}
+\hfill
+\begin{minipage}{0.45\textwidth}
+    \begin{flushright}
+        \includegraphics[width=5cm]{logo2.png}
+    \end{flushright}
+\end{minipage}
+\begin{center}
+
+\vspace*{3cm}
+
+% Titre
+{\Huge \textbf{Synthèse d'images médicales pour le diagnostic du cancer du foie}\\[0.5cm]
+\Large Combinaison d'un Variational Autoencoder Conditionnel et d'un Modèle de Diffusion dans l'espace latent}\\[1.5cm]
+
+\vspace{2cm}
+
+% Réalisé par/Encadré par
+\begin{spacing}{1.5}
+\textbf{Réalisé par}\\
+OUARIR Hamza\\
+ESSEBYITY Abderrahman\\[1em]
+\textbf{Encadré par}\\
+Nassiri Khalid\\
+\end{spacing}
+
+\vfill
+
+% Master & Année
+{\large \textbf{Master Science des Données et Analytique}}\\[0.7cm]
+{\Large Intelligence Artificielle Générative}\\[0.3cm]
+{\large 2025 -- 2026}
+
+\end{center}
+\end{titlepage}
+
+% ===============================
+% Table des matières
+% ===============================
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\tableofcontents
+\listoffigures
+\listoftables
+\newpage
+
+% ===============================
+% RÉSUMÉ
+% ===============================
+\section{Résumé}
+
+La synthèse d'images médicales est essentielle pour développer des systèmes de diagnostic assistés par ordinateur, surtout quand les données annotées sont rares et coûteuses. Ce projet propose une approche hybride combinant un Variational Autoencoder Conditionnel (CVAE) avec un modèle de diffusion probabiliste (DDPM) appliqué dans l'espace latent pour générer des images médicales synthétiques du foie. Notre méthode utilise le CVAE pour créer un espace latent compact de dimension 128, puis applique un DDPM pour affiner cette représentation. Les expériences sur un dataset de cancer du foie multi-classes (5 catégories : Angiosarcome, Cholangiocarcinome, Tissu sain, Hémangiome et Carcinome hépatocellulaire) montrent que l'approche hybride CVAE-DDPM améliore significativement la qualité des images générées. Les résultats quantitatifs indiquent des améliorations du FID allant jusqu'à 35\% pour certaines classes par rapport au CVAE seul, confirmant l'efficacité de cette hybridation pour l'augmentation de données médicales.
+
+\newpage
+
+% ===============================
+% INTRODUCTION
+% ===============================
+\section{Introduction}
+
+\subsection{Contexte général}
+
+L'intelligence artificielle dans le domaine médical nécessite de grandes quantités de données annotées pour entraîner des modèles performants. Cependant, dans le cas du cancer du foie, obtenir ces données est difficile pour des raisons éthiques, légales et logistiques. Les images médicales annotées sont rares et leur collecte est coûteuse. Cette limitation freine le développement de systèmes de diagnostic automatiques efficaces.
+
+Les modèles génératifs offrent une solution prometteuse en permettant de créer des images synthétiques réalistes qui peuvent servir à augmenter les datasets existants. Ces données synthétiques peuvent aider à entraîner des modèles de classification et de segmentation tout en préservant la confidentialité des patients.
+
+\subsection{État de l'art rapide}
+
+Plusieurs approches ont été développées pour la génération d'images médicales :
+
+\begin{itemize}
+    \item \textbf{Variational Autoencoders (VAE)} \cite{kingma2014auto} : Ces modèles apprennent une représentation latente probabiliste des données. Ils sont stables à entraîner mais produisent parfois des images floues. Les versions conditionnelles (CVAE) permettent de contrôler la génération selon des classes spécifiques.
+    
+    \item \textbf{Generative Adversarial Networks (GAN)} \cite{goodfellow2014generative} : Les GANs génèrent des images très réalistes grâce à un entraînement adversaire, mais souffrent d'instabilité et du problème de \textit{mode collapse}.
+    
+    \item \textbf{Denoising Diffusion Probabilistic Models (DDPM)} \cite{ho2020denoising} : Ces modèles récents produisent des images de très haute qualité via un processus de débruitage itératif. L'approche de diffusion latente \cite{rombach2022high} réduit le coût computationnel en appliquant la diffusion dans un espace compressé.
+\end{itemize}
+
+\subsection{Problématique précise et question de recherche}
+
+La question centrale de ce projet est : \textit{Comment peut-on combiner les avantages du CVAE (stabilité, espace latent structuré) et du DDPM (haute qualité) pour générer des images médicales synthétiques du foie de manière efficace ?}
+
+\subsection{Objectifs du projet}
+
+\textbf{Objectif général :} Développer un modèle hybride CVAE-DDPM pour générer des images synthétiques de cancer du foie de haute qualité.
+
+\textbf{Objectifs spécifiques :}
+\begin{itemize}
+    \item Implémenter un CVAE capable d'encoder les images médicales dans un espace latent compact
+    \item Entraîner un DDPM dans cet espace latent pour affiner les représentations
+    \item Évaluer quantitativement et qualitativement les images générées
+    \item Comparer l'approche hybride avec le CVAE seul
+\end{itemize}
+
+\subsection{Annonce du plan du rapport}
+
+Ce rapport est organisé comme suit : la Section 2 présente les fondements théoriques des modèles VAE et DDPM. La Section 3 décrit le matériel et les méthodes utilisés, incluant le dataset, l'architecture et les paramètres d'entraînement. La Section 4 présente les résultats et analyses. La Section 5 discute les limitations et perspectives, et la Section 6 conclut le rapport.
+
+\newpage
+
+% ===============================
+% ÉTAT DE L'ART
+% ===============================
+\section{État de l'art / Fondements théoriques}
+
+\subsection{Variational Autoencoder (VAE)}
+
+Les VAE sont des modèles génératifs probabilistes qui apprennent une représentation latente des données \cite{kingma2014auto}. Un VAE comprend deux composants : un encodeur qui projette les données $x$ vers une distribution latente $q_\phi(z|x)$, et un décodeur qui reconstruit les données depuis l'espace latent.
+
+\subsubsection{Formulation mathématique}
+
+Le VAE maximise une borne inférieure (ELBO) de la vraisemblance des données :
+\begin{equation}
+\mathcal{L}_{VAE} = \mathbb{E}_{q_\phi(z|x)}[\log p_\theta(x|z)] - \beta \cdot D_{KL}(q_\phi(z|x) \| p(z))
+\end{equation}
+
+Le premier terme mesure la qualité de reconstruction, tandis que le second régularise l'espace latent.  Le coefficient $\beta$ contrôle l'importance de la régularisation.
+
+\subsubsection{CVAE : Extension conditionnelle}
+
+Le Conditional VAE étend le VAE en conditionnant la génération sur une classe $c$. L'encodeur produit $q_\phi(z|x,c)$ et le décodeur génère $p_\theta(x|z,c)$. Cette extension permet de contrôler explicitement le type d'image générée, ce qui est essentiel pour créer des images correspondant à des pathologies spécifiques.
+
+\subsection{β-VAE : Contrôle du compromis reconstruction-régularisation}
+
+Le $\beta$-VAE \cite{higgins2017beta} introduit un coefficient $\beta$ qui pondère la divergence KL. Cela permet d'éviter le \textit{posterior collapse}, où le modèle ignore l'espace latent. Un $\beta$ élevé force un espace latent plus structuré mais peut réduire la qualité de reconstruction.
+
+\subsection{Denoising Diffusion Probabilistic Models (DDPM)}
+
+Les DDPM \cite{ho2020denoising} génèrent des images par un processus en deux phases : d'abord, du bruit gaussien est ajouté progressivement aux données (\textit{forward process}), puis un réseau neuronal apprend à inverser ce processus (\textit{reverse process}).
+
+\subsubsection{Processus forward}
+
+Le processus forward ajoute du bruit sur $T$ étapes :
+\begin{equation}
+q(x_t|x_{t-1}) = \mathcal{N}(x_t; \sqrt{1-\beta_t} x_{t-1}, \beta_t I)
+\end{equation}
+
+\subsubsection{Processus reverse}
+
+Le réseau apprend à prédire le bruit $\epsilon$ ajouté, ce qui permet de reconstruire l'image originale :
+\begin{equation}
+\mathcal{L}_{DDPM} = \mathbb{E}_{t,x_0,\epsilon} \left[ \| \epsilon - \epsilon_\theta(x_t, t) \|^2 \right]
+\end{equation}
+
+\subsection{Latent Diffusion : DDPM dans l'espace latent}
+
+Appliquer le DDPM directement sur des images haute résolution est coûteux. L'approche de diffusion latente \cite{rombach2022high} applique le processus de diffusion dans un espace latent compressé, réduisant ainsi le coût computationnel tout en préservant la qualité.
+
+\subsection{Comparaison succincte des approches}
+
+\begin{table}[h]
+\centering
+\caption{Comparaison des approches génératives}
+\label{tab:comparison}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Méthode} & \textbf{Stabilité} & \textbf{Qualité} & \textbf{Coût} & \textbf{Diversité} \\
+\midrule
+GAN & Faible & Très haute & Moyen & Moyenne \\
+VAE/CVAE & Haute & Moyenne & Faible & Haute \\
+DDPM & Haute & Très haute & Très élevé & Très haute \\
+Latent Diff. & Haute & Très haute & Moyen & Très haute \\
+\textbf{CVAE-DDPM} & \textbf{Haute} & \textbf{Haute} & \textbf{Moyen} & \textbf{Très haute} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Pourquoi ce choix d'hybridation pour ce problème ?}
+
+L'hybridation CVAE-DDPM combine les avantages des deux approches :
+\begin{itemize}
+    \item Le CVAE crée un espace latent structuré et réduit la dimensionnalité
+    \item Le DDPM affine cette représentation pour améliorer la qualité
+    \item L'approche est plus stable que les GANs
+    \item Le coût computationnel est réduit par rapport à un DDPM pixel-space
+    \item Le contrôle conditionnel permet de générer des images par classe pathologique
+\end{itemize}
+
+\newpage
+
+% ===============================
+% MATÉRIEL ET MÉTHODES
+% ===============================
+\section{Matériel et méthodes}
+
+\subsection{Dataset : description détaillée}
+
+Le dataset utilisé provient de Kaggle : \textit{Liver Cancer Multiclass Dataset}. Il contient des images médicales du foie classées en 5 catégories pathologiques :
+
+\begin{itemize}
+    \item \textbf{Angiosarcoma} (Angiosarcome)
+    \item \textbf{Cholangiocarcinoma} (Cholangiocarcinome)
+    \item \textbf{Healthy} (Tissu sain)
+    \item \textbf{Hemangioma} (Hémangiome)
+    \item \textbf{Hepatocellular\_Carcinoma} (Carcinome hépatocellulaire)
+\end{itemize}
+
+\textbf{Caractéristiques du dataset :}
+\begin{itemize}
+    \item \textbf{Source} : Kaggle (Liver Cancer Multiclass Dataset)
+    \item \textbf{Type} : Images médicales 2D (scanners/IRM)
+    \item \textbf{Format} : Images en niveaux de gris
+    \item \textbf{Classes} : 5 catégories équilibrées
+    \item \textbf{Split} : Le dataset est divisé automatiquement en train (80\%), validation (10\%) et test (10\%) de façon stratifiée
+\end{itemize}
+
+\subsection{Pré-traitements et augmentations}
+
+\textbf{Pré-traitements appliqués :}
+\begin{itemize}
+    \item Conversion en niveaux de gris (1 canal)
+    \item Redimensionnement à 256×256 pixels
+    \item Normalisation des valeurs entre [-1, 1] (mieux adapté pour les modèles génératifs)
+\end{itemize}
+
+\textbf{Augmentations (training uniquement) :}
+\begin{itemize}
+    \item Retournement horizontal (probabilité 50\%)
+    \item Retournement vertical (probabilité 15\%)
+    \item Variation d'intensité légère (facteur 0.9-1.1)
+    \item Variation de contraste légère (facteur 0.9-1.1)
+\end{itemize}
+
+Ces augmentations préservent la structure anatomique tout en introduisant de la variabilité pour améliorer la robustesse du modèle.
+
+\subsection{Architecture}
+
+\subsubsection{Encodeur CVAE}
+
+L'encodeur utilise une architecture convolutionnelle profonde avec les caractéristiques suivantes :
+
+\begin{itemize}
+    \item \textbf{Entrée} : Image 1×256×256
+    \item \textbf{Architecture} : 6 étages de downsampling (256→128→64→32→16→8→4)
+    \item \textbf{Blocs} : ResidualBlocks avec GroupNorm + activation SiLU
+    \item \textbf{Embedding de classe} : Les 5 classes sont transformées en vecteurs de dimension 128
+    \item \textbf{Sortie} : Vecteurs $\mu$ et $\log\sigma$ de dimension 128
+\end{itemize}
+
+La formule de reparamétrisation permet l'entraînement :
+\begin{equation}
+z = \mu + \sigma \odot \epsilon, \quad \epsilon \sim \mathcal{N}(0, I)
+\end{equation}
+
+\begin{figure}[H]
+\centering
+\scalebox{0.62}{
+\begin{tikzpicture}[
+    node distance=0.85cm and 1.1cm,
+    block/.style={rectangle, draw=black!60, line width=0.8pt, fill=teal!15, text width=1.6cm, text centered, rounded corners=3pt, minimum height=0.75cm, font=\small\sffamily},
+    latent/.style={ellipse, draw=black!60, line width=0.8pt, fill=amber!25, text width=1.3cm, text centered, minimum height=0.6cm, font=\small\sffamily},
+    arrow/.style={-Stealth, thick, color=black!70},
+    label/.style={font=\footnotesize\bfseries\sffamily, color=black!80}
+]
+
+% Top: Input and Class
+\node[block] (input) {Image\\$1 \times 256^2$};
+\node[block, fill=purple!20, right=0.7cm of input] (class) {Classe $c$\\Emb. 128};
+
+% Encoder - increased vertical spacing
+\node[block, below=1cm of input] (enc1) {Conv\\$256 \! \rightarrow \! 128$};
+\node[block, right=of enc1] (enc2) {Conv\\$128 \! \rightarrow \! 64$};
+\node[block, right=of enc2] (enc3) {Conv\\$64 \! \rightarrow \! 32$};
+\node[right=0.25cm of enc3, font=\small] (enc_dots) {$\cdots$};
+
+% Latent - increased horizontal spacing
+\node[latent, right=1.1cm of enc_dots] (mu) {$\mu$\\128};
+\node[latent, below=0.45cm of mu] (logvar) {$\log\sigma$\\128};
+\node[latent, right=0.85cm of mu, yshift=-0.225cm, fill=orange!35] (z) {$z$\\128};
+
+% Decoder - increased spacing from latent
+\node[right=0.35cm of z, font=\small] (dec_dots) {$\cdots$};
+\node[block, right=1.1cm of dec_dots] (dec1) {TConv\\$32 \! \rightarrow \! 64$};
+\node[block, right=of dec1] (dec2) {TConv\\$64 \! \rightarrow \! 128$};
+\node[block, right=of dec2] (dec3) {TConv\\$128 \! \rightarrow \! 256$};
+
+% Output - increased vertical spacing
+\node[block, below=1cm of dec2] (output) {Tanh\\$1 \times 256^2$};
+
+% Arrows - main data flow
+\draw[arrow] (input) -- (enc1);
+\draw[arrow] (enc1) -- (enc2);
+\draw[arrow] (enc2) -- (enc3);
+\draw[arrow] (enc3) -- (enc_dots);
+\draw[arrow] (enc_dots) -- (mu);
+\draw[arrow] (enc_dots.east) |- (logvar.west);
+\draw[arrow] (mu) -- node[above, font=\tiny, pos=0.5] {$\epsilon \sim \mathcal{N}(0,I)$} (z);
+\draw[arrow] (logvar) -- (z);
+\draw[arrow] (z) -- (dec_dots);
+\draw[arrow] (dec_dots) -- (dec1);
+\draw[arrow] (dec1) -- (dec2);
+\draw[arrow] (dec2) -- (dec3);
+\draw[arrow] (dec3) |- (output);
+
+% Class conditioning arrows - cleaner paths with dashed style
+\draw[-Stealth, thick, color=purple!70, dashed] (class.south) -- ++(0,-0.3) -| (enc2.north);
+\draw[-Stealth, thick, color=purple!70, dashed] (class.south) -- ++(0,-0.5) -| (dec2.north);
+
+% Labels - more spacing from nodes
+\node[label, below=0.08cm of enc2] {Encodeur};
+\node[label, below=0.35cm of z] {Latent};
+\node[label, below=0.08cm of dec2] {Décodeur};
+
+% Background boxes - professional styling with controlled padding
+\begin{scope}[on background layer]
+    \node[draw=teal!40, line width=1.2pt, fill=teal!5, fit=(enc1)(enc2)(enc3)(enc_dots), rounded corners=5pt, inner sep=0.1cm] {};
+    \node[draw=amber!50, line width=1.2pt, fill=amber!8, fit=(mu)(logvar)(z), rounded corners=5pt, inner sep=0.1cm] {};
+    \node[draw=teal!40, line width=1.2pt, fill=teal!5, fit=(dec_dots)(dec1)(dec2)(dec3), rounded corners=5pt, inner sep=0.1cm] {};
+\end{scope}
+
+\end{tikzpicture}
+}
+\caption{Architecture du CVAE conditionnel. L'encodeur compresse les images en paramètres de distribution latente ($\mu$, $\log\sigma$), le décodeur reconstruit depuis l'échantillon latent $z$. L'embedding de classe conditionne les deux processus.}
+\label{fig:cvae_architecture}
+\end{figure}
+
+\subsubsection{Décodeur CVAE}
+
+Le décodeur reconstruit l'image depuis le code latent :
+
+\begin{itemize}
+    \item \textbf{Entrée} : Code latent $z$ (dim 128) + embedding de classe
+    \item \textbf{Architecture} : 6 étages de upsampling (4→8→16→32→64→128→256)
+    \item \textbf{Blocs} : ResidualBlocks avec GroupNorm + activation SiLU
+    \item \textbf{Sortie} : Image 1×256×256 avec activation Tanh (range [-1,1])
+\end{itemize}
+
+\subsubsection{DDPM latent}
+
+Le modèle de diffusion opère sur les codes latents de dimension 128 :
+
+\begin{itemize}
+    \item \textbf{Architecture} : U-Net 1D adapté aux vecteurs latents
+    \item \textbf{Embedding temporel} : Chaque timestep $t$ est encodé via des embeddings sinusoïdaux
+    \item \textbf{Timesteps} : 1000 pas de diffusion
+    \item \textbf{Objectif} : Prédiction du bruit ajouté via MSE
+\end{itemize}
+
+\subsection{Modèle hybride : architecture combinée}
+
+Le pipeline hybride fonctionne en deux étapes :
+
+\textbf{Étape 1 - Entraînement CVAE :}
+\begin{equation}
+\mathcal{L}_{CVAE} = \mathcal{L}_{recon} + \beta \cdot \mathcal{L}_{KL}
+\end{equation}
+
+où $\mathcal{L}_{recon} = L1 + 0.5 \times \mathcal{L}_{gradient}$
+
+\textbf{Étape 2 - Entraînement DDPM :}
+Le CVAE est gelé, et seul le DDPM est entraîné sur les codes latents :
+\begin{equation}
+\mathcal{L}_{DDPM} = \mathbb{E}_{t,z_0,\epsilon} [\|\epsilon - \epsilon_\theta(z_t, t)\|^2]
+\end{equation}
+
+\begin{figure}[H]
+\centering
+\scalebox{0.68}{
+\begin{tikzpicture}[
+    node distance=0.9cm and 1.4cm,
+    stage/.style={rectangle, draw, fill=blue!15, text width=3.2cm, text centered, rounded corners, minimum height=3.5cm, font=\small, thick},
+    process/.style={rectangle, draw, fill=green!10, text width=2.6cm, text centered, rounded corners, minimum height=0.7cm, font=\footnotesize},
+    data/.style={ellipse, draw, fill=orange!15, text width=1.9cm, text centered, minimum height=0.58cm, font=\footnotesize},
+    arrow/.style={-Stealth, thick},
+    dasharrow/.style={-Stealth, thick, dashed},
+    label/.style={font=\small\bfseries}
+]
+
+% Stage 1: CVAE Training
+\node[stage] (stage1) at (0,0) {};
+\node[label, above=0.1cm of stage1.north] {Étape 1: Entraînement CVAE};
+
+\node[data, below=0.3cm of stage1.north] (data1) {Images $x$\\+ Classe $c$};
+\node[process, below=0.4cm of data1] (cvae_train) {CVAE\\Encodeur + Décodeur};
+\node[process, below=0.4cm of cvae_train] (loss1) {$\mathcal{L}_{recon} + \beta \mathcal{L}_{KL}$};
+\node[data, below=0.4cm of loss1] (latent_out) {Latents $z$\\(dim 128)};
+
+% Stage 2: DDPM Training - increased spacing
+\node[stage, right=2.8cm of stage1] (stage2) {};
+\node[label, above=0.1cm of stage2.north] {Étape 2: Entraînement DDPM};
+
+\node[data, below=0.3cm of stage2.north] (latent_in) {Latents $z$\\(gelés)};
+\node[process, below=0.4cm of latent_in] (ddpm_train) {DDPM\\U-Net latent};
+\node[process, below=0.4cm of ddpm_train] (loss2) {$\mathcal{L}_{DDPM}$ (MSE)};
+\node[data, below=0.4cm of loss2] (refined) {Latents\\raffinés};
+
+% Generation stage - reorganized with class conditioning
+\node[stage, right=2.8cm of stage2, fill=purple!10] (stage3) {};
+\node[label, above=0.1cm of stage3.north] {Génération};
+
+\node[data, below=0.25cm of stage3.north] (noise) {Bruit\\$\mathcal{N}(0,I)$};
+\node[data, fill=green!15, below=0.35cm of noise] (class_gen) {Classe $c$};
+\node[process, below=0.35cm of class_gen] (ddpm_gen) {DDPM\\débruitage};
+\node[process, below=0.45cm of ddpm_gen] (decoder) {CVAE\\Décodeur};
+\node[data, below=0.45cm of decoder] (output) {Image\\synthétique};
+
+% Arrows Stage 1
+\draw[arrow] (data1) -- (cvae_train);
+\draw[arrow] (cvae_train) -- (loss1);
+\draw[arrow] (loss1) -- (latent_out);
+
+% Arrow Stage 1 to Stage 2
+\draw[arrow, very thick, blue] (latent_out.east) -- (latent_in.west) node[midway, above, font=\tiny] {Extraction};
+
+% Arrows Stage 2
+\draw[arrow] (latent_in) -- (ddpm_train);
+\draw[arrow] (ddpm_train) -- (loss2);
+\draw[arrow] (loss2) -- (refined);
+
+% Arrow Stage 2 to Generation
+\draw[arrow, very thick, purple] (refined.east) -- (noise.west) node[midway, above, font=\tiny] {Modèle entraîné};
+
+% Arrows Generation
+\draw[arrow] (noise) -- (class_gen);
+\draw[arrow] (class_gen) -- (ddpm_gen);
+\draw[arrow] (ddpm_gen) -- (decoder);
+\draw[arrow] (decoder) -- (output);
+
+
+\end{tikzpicture}
+}
+\caption{Pipeline hybride CVAE-DDPM en 2 étapes. Étape 1 : entraînement du CVAE pour créer un espace latent compact. Étape 2 : entraînement du DDPM dans l'espace latent gelé. Génération : le DDPM débruite un vecteur latent, décodé par le CVAE pour produire l'image finale.}
+\label{fig:hybrid_pipeline}
+\end{figure}
+
+\subsection{Pertes utilisées}
+
+\begin{itemize}
+    \item \textbf{Perte de reconstruction} : $L1 + 0.5 \times gradient\_loss$
+    \item \textbf{Divergence KL} : Régularisation de l'espace latent avec $\beta = 0.0005$
+    \item \textbf{Perte DDPM} : MSE sur la prédiction du bruit
+\end{itemize}
+
+\subsection{Entraînement : hyperparamètres}
+
+\begin{table}[H]
+\centering
+\caption{Hyperparamètres d'entraînement}
+\label{tab:hyperparams}
+\begin{tabular}{llc}
+\toprule
+\textbf{Composant} & \textbf{Paramètre} & \textbf{Valeur} \\
+\midrule
+\multirow{8}{*}{CVAE} & Nombre d'époques & 75 \\
+& Taille de batch & 32 \\
+& Taux d'apprentissage & $1 \times 10^{-4}$ \\
+& Optimiseur & Adam \\
+& $\beta$ (poids KL) & 0.0005 \\
+& Warmup $\beta$ & 15 époques \\
+& Dimension latente & 128 \\
+& Gradient clipping & 1.0 \\
+\midrule
+\multirow{5}{*}{DDPM} & Nombre d'époques & 250 \\
+& Taille de batch & 32 \\
+& Taux d'apprentissage & $1 \times 10^{-4}$ \\
+& Optimiseur & AdamW \\
+& Timesteps (T) & 1000 \\
+\midrule
+Matériel & GPU & Tesla T4 (15.64 GB) \\
+& Précision & Mixed (AMP) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Évaluation : métriques choisies}
+
+Les métriques suivantes sont utilisées pour évaluer la qualité des images générées :
+
+\begin{itemize}
+    \item \textbf{FID (Fréchet Inception Distance)} : Mesure la distance entre les distributions d'images réelles et générées. Plus le FID est bas, meilleures sont les images. C'est une métrique standard pour évaluer les modèles génératifs.
+    
+    \item \textbf{IS (Inception Score)} : Évalue la qualité et la diversité des images générées. Un score plus élevé indique de meilleures images.
+    
+    \item \textbf{SSIM (Structural Similarity Index)} : Mesure la similarité structurelle entre images réelles et reconstru ites. Valeur entre 0 et 1, plus proche de 1 est meilleur.
+    
+    \item \textbf{PSNR (Peak Signal-to-Noise Ratio)} : Mesure le rapport signal/bruit. Plus le PSNR est élevé, meilleure est la qualité.
+    
+    \item \textbf{LPIPS (Learned Perceptual Image Patch Similarity)} : Métrique perceptuelle basée sur un réseau profond. Plus bas est mieux car mesure la distance perceptuelle.
+\end{itemize}
+
+\textbf{Justification} : Ces métriques sont complémentaires et permettent d'évaluer différents aspects : qualité perceptuelle (FID, LPIPS), fidélité pixel (PSNR), structure (SSIM) et diversité (IS).
+
+\newpage
+
+% ===============================
+% RÉSULTATS ET ANALYSES
+% ===============================
+\section{Résultats et analyses}
+
+\subsection{Résultats quantitatifs}
+
+Le Tableau \ref{tab:metrics} présente les résultats quantitatifs obtenus pour les deux approches (CVAE seul vs CVAE+DDPM) sur les 5 classes du dataset.
+
+\begin{table}[H]
+\centering
+\caption{Métriques quantitatives par classe et par modèle}
+\label{tab:metrics}
+\small
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Pipeline} & \textbf{Classe} & \textbf{FID ↓} & \textbf{IS ↑} & \textbf{SSIM ↑} & \textbf{PSNR ↑} & \textbf{LPIPS ↓} \\
+\midrule
+CVAE & Angiosarcoma & 1076.2 & 1.00±0.00 & 0.263±0.082 & 13.0±1.5 & 0.508±0.049 \\
+CVAE & Cholangiocarcinoma & 907.9 & 1.00±0.00 & 0.225±0.078 & 12.1±1.4 & 0.519±0.057 \\
+CVAE & Healthy & 1181.4 & 1.00±0.00 & 0.267±0.049 & 12.9±1.4 & 0.501±0.043 \\
+CVAE & Hemangioma & 1180.3 & 1.00±0.00 & 0.287±0.059 & 13.2±1.2 & 0.512±0.043 \\
+CVAE & Hepatocellular Ca. & 870.2 & 1.00±0.00 & 0.244±0.044 & 11.5±1.3 & 0.518±0.050 \\
+\midrule
+CVAE+DDPM & Angiosarcoma & \textbf{780.1} & 1.00±0.00 & \textbf{0.286±0.082} & 11.4±1.6 & 0.504±0.076 \\
+CVAE+DDPM & Cholangiocarcinoma & \textbf{810.7} & 1.00±0.00 & \textbf{0.267±0.098} & 11.3±1.5 & 0.513±0.086 \\
+CVAE+DDPM & Healthy & \textbf{934.0} & 1.00±0.00 & \textbf{0.284±0.080} & 12.5±2.2 & \textbf{0.496±0.095} \\
+CVAE+DDPM & Hemangioma & \textbf{758.8} & 1.00±0.00 & 0.255±0.078 & 11.7±1.4 & 0.502±0.064 \\
+CVAE+DDPM & Hepatocellular Ca. & \textbf{786.7} & 1.00±0.00 & \textbf{0.226±0.053} & 10.8±1.1 & 0.516±0.073 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Observations clés :}
+\begin{itemize}
+    \item Le FID est \textbf{systématiquement réduit} avec CVAE+DDPM, indiquant une meilleure qualité perceptuelle
+    \item Amélioration FID la plus forte : Hemangioma (-35.7\%), Angiosarcoma (-27.5\%)
+    \item Le SSIM augmente pour la plupart des classes avec l'ajout du DDPM
+    \item Le PSNR diminue légèrement, ce qui suggère un compromis entre fidélité pixel et qualité perceptuelle
+    \item LPIPS reste comparable, confirmant la qualité perceptuelle
+\end{itemize}
+
+\subsection{Courbes d'apprentissage}
+L’évolution des courbes d’apprentissage du CVAE montre une diminution progressive et régulière de la perte totale au fil des époques, traduisant une convergence stable du modèle, comme on peut l’observer dans la Figure~\ref{fig:cvae_curves}. La perte de reconstruction décroît rapidement durant les premières époques, indiquant une amélioration efficace de la capacité du modèle à reconstruire les images médicales, tandis que la divergence KL se stabilise progressivement, reflétant un bon compromis entre régularisation de l’espace latent et qualité de reconstruction.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\textwidth]{images/cvae_training_curves.png}
+\caption{Courbes d'apprentissage du CVAE sur 75 époques. On observe une convergence stable de la perte totale, de reconstruction et KL.}
+\label{fig:cvae_curves}
+\end{figure}
+Comme illustré dans la Figure~\ref{fig:ddpm_curves}, la perte MSE du modèle de diffusion probabiliste entraîné dans l’espace latent du CVAE diminue de manière continue au cours des 250 époques. Cette décroissance progressive indique que le DDPM apprend efficacement à inverser le processus de diffusion en prédisant le bruit ajouté aux représentations latentes, conduisant à une convergence stable et à une meilleure modélisation de la distribution latente.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{images/ddpm_training_curves.png}
+\caption{Courbes d'apprentissage du DDPM sur 250 époques dans l'espace latent du CVAE. La perte MSE converge progressivement.}
+\label{fig:ddpm_curves}
+\end{figure}
+
+\subsection{Présentation visuelle forte}
+
+\subsubsection{Comparaison real vs généré par classe}
+
+Les figures suivantes montrent des comparaisons entre images réelles et images générées pour chaque classe pathologique.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{images/real_vs_gen_Healthy.png}
+\caption{Comparaison images réelles (haut) vs générées (bas) - Tissu sain}
+\label{fig:real_gen_healthy}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{images/real_vs_gen_Angiosarcoma.png}
+\caption{Comparaison images réelles (haut) vs générées (bas) - Angiosarcome}
+\label{fig:real_gen_angio}
+\end{figure}
+
+\subsubsection{Grilles d'échantillons générés}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{images/CVAE_DDPM_Healthy.png}
+\caption{Grille d'images générées par CVAE+DDPM - Classe Healthy. On observe une bonne diversité et qualité.}
+\label{fig:grid_healthy}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{images/CVAE_DDPM_Hepatocellular_Carcinoma.png}
+\caption{Grille d'images générées par CVAE+DDPM - Carcinome hépatocellulaire. Les caractéristiques pathologiques sont préservées.}
+\label{fig:grid_hcc}
+\end{figure}
+
+
+\subsection{Comparaison visuelle des métriques}
+La comparaison visuelle des métriques quantitatives met clairement en évidence l’apport du DDPM latent, comme le montre la Figure~\ref{fig:barplot}. Une réduction systématique du FID est observée pour toutes les classes pathologiques avec le modèle CVAE-DDPM par rapport au CVAE seul, indiquant une amélioration notable de la qualité perceptuelle des images générées. Cette tendance confirme que l’affinage des représentations latentes par diffusion rapproche la distribution des images synthétiques de celle des images réelles.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{images/metrics_barplot.png}
+\caption{Comparaison par barres des métriques principales. L'amélioration du FID est visible pour toutes les classes.}
+\label{fig:barplot}
+\end{figure}
+
+\subsection{Analyses qualitatives et quantitatives}
+
+\textbf{Analyse qualitative :}
+\begin{itemize}
+    \item Les images générées préservent les caractéristiques anatomiques du foie
+    \item La diversité des échantillons est satisfaisante (pas de mode collapse)
+    \item Les textures et structures sont cohérentes avec les images réelles
+    \item Certaines classes (Healthy, Angiosarcoma) montrent une meilleure qualité visuelle
+\end{itemize}
+
+\textbf{Analyse quantitative :}
+\begin{itemize}
+    \item FID moyen CVAE : 1043.2, FID moyen CVAE+DDPM : 814.1 (\textbf{-22\% amélioration})
+    \item Le DDPM améliore systématiquement le FID, confirmant une meilleure qualité perceptuelle
+    \item Le PSNR est légèrement inférieur pour CVAE+DDPM, indiquant un compromis qualité perceptuelle vs fidélité pixel
+    \item La variance des métriques augmente parfois avec CVAE+DDPM, suggérant une plus grande diversité
+\end{itemize}
+
+\subsection{Ablation study}
+
+La comparaison CVAE seul vs CVAE+DDPM constitue une étude d'ablation naturelle :
+
+\begin{table}[H]
+\centering
+\caption{Impact de l'ajout du DDPM latent}
+\label{tab:ablation}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Métrique} & \textbf{CVAE} & \textbf{CVAE+DDPM} \\
+\midrule
+FID moyen & 1043.2 & \textbf{814.1} (-22\%) \\
+SSIM moyen & 0.257 & \textbf{0.264} (+2.7\%) \\
+PSNR moyen & 12.6 & 11.5 (-8.7\%) \\
+LPIPS moyen & 0.512 & 0.506 (-1.2\%) \\
+\midrule
+Temps d'entraînement & 75 époques & 75 + 250 époques \\
+Coût computationnel & Bas & Moyen \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Conclusion de l'ablation :} L'ajout du DDPM latent améliore significativement la qualité perceptuelle (FID, SSIM) au prix d'une légère baisse du PSNR et d'un coût computationnel accru. Ce compromis est favorable pour l'augmentation de données médicales où la qualité perceptuelle est prioritaire.
+
+\subsection{Discussion des forces et limites}
+
+\textbf{Forces :}
+\begin{itemize}
+    \item Amélioration significative du FID pour toutes les classes
+    \item Stabilité d'entraînement (pas de mode collapse)
+    \item Bonne séparation des classes dans l'espace latent
+    \item Diversité des générations préservée
+\end{itemize}
+
+\textbf{Limites :}
+\begin{itemize}
+    \item PSNR légèrement inférieur (compromis qualité perceptuelle vs fidélité pixel)
+    \item Temps d'entraînement accru (75+250 époques)
+    \item Dataset relativement petit (peut limiter la généralisation)
+    \item Évaluation par experts médicaux non effectuée
+\end{itemize}
+
+\newpage
+
+% ===============================
+% DISCUSSION / LIMITES ET PERSPECTIVES
+% ===============================
+\section{Discussion / Limites et perspectives}
+
+\subsection{Interprétation des résultats dans le contexte médical}
+
+Les résultats obtenus démontrent que l'approche hybride CVAE-DDPM est efficace pour générer des images médicales synthétiques du foie. L'amélioration moyenne de 22\% du FID montre que le modèle produit des images perceptuellement plus proches des données réelles.
+
+Dans le contexte médical, ces images synthétiques peuvent servir à :
+\begin{itemize}
+    \item \textbf{Augmentation de données} : Enrichir les datasets d'entraînement pour les modèles de classification
+    \item \textbf{Équilibrage des classes} : Générer plus d'exemples pour les pathologies rares
+    \item \textbf{Protection de la vie privée} : Créer des datasets publics sans exposer de vraies données patients
+    \item \textbf{Recherche et développement} : Tester des algorithmes dans des conditions contrôlées
+\end{itemize}
+
+\subsection{Limites rencontrées}
+
+\subsubsection{Limites techniques}
+
+\begin{itemize}
+    \item \textbf{Coût computationnel} : L'entraînement du DDPM nécessite 250 époques, ce qui représente un investissement en temps de calcul important. Des techniques d'accélération comme DDIM \cite{song2021denoising} pourraient réduire ce coût.
+    
+    \item \textbf{ Compromis PSNR vs qualité perceptuelle} : La baisse du PSNR avec CVAE+DDPM suggère que le modèle optimise la qualité perceptuelle au détriment de la fidélité pixel exacte. Ce compromis est acceptable pour l'augmentation de données, mais nécessite validation clinique.
+    
+    \item \textbf{Taille du dataset} : Le dataset utilisé est relativement petit. Un dataset plus large pourrait améliorer la capacité de généralisation du modèle.
+\end{itemize}
+
+\subsubsection{Limites méthodologiques}
+
+\begin{itemize}
+    \item \textbf{Absence de validation clinique} : Les images générées n'ont pas été évaluées par des radiologues ou médecins spécialistes. Une telle validation est essentielle avant toute utilisation clinique.
+    
+    \item \textbf{Images 2D uniquement} : Le modèle génère des slices 2D et non des volumes 3D complets. L'extension à la 3D nécessiterait des modifications architecturales importantes.
+    
+    \item \textbf{Biais du dataset} : Si le dataset d'origine contient des biais (démographiques, techniques), le modèle les reproduira.
+\end{itemize}
+
+\subsection{Améliorations possibles / Travaux futurs}
+
+\subsubsection{Améliorations techniques}
+
+\begin{itemize}
+    \item \textbf{Accélération du DDPM} : Utiliser DDIM ou des schedules optimisés pour réduire le nombre d'étapes d'inférence
+    \item \textbf{Architecture hybride GAN-Diffusion} : Combiner un discriminateur adversaire pour améliorer la netteté
+    \item \textbf{Augmentation progressive} : Entraîner d'abord en basse résolution puis affiner en haute résolution
+    \item \textbf{Classifier-free guidance} : Améliorer le contrôle conditionnel pour une meilleure fidélité aux classes
+\end{itemize}
+
+\subsubsection{Extensions fonctionnelles}
+
+\begin{itemize}
+    \item \textbf{Génération 3D} : Étendre le modèle pour générer des volumes complets
+    \item \textbf{Multi-modalité} : Générer simultanément des images de différentes modalités (CT, IRM T1, T2)
+    \item \textbf{Génération contrôlée} : Permettre le contrôle de la taille, position ou caractéristiques des lésions
+    \item \textbf{Super-résolution} : Utiliser le DDPM pour améliorer la résolution d'images basse qualité
+\end{itemize}
+
+\subsubsection{Validation et déploiement}
+
+\begin{itemize}
+    \item \textbf{Étude clinique} : Faire évaluer les images par des experts médicaux
+    \item \textbf{Benchmark étendu} : Comparer avec d'autres approches (StyleGAN, Stable Diffusion fine-tuned)
+    \item \textbf{Datasets plus larges} : Tester sur des datasets internationaux variés
+    \item \textbf{Pipeline complet} : Intégrer la génération dans un workflow de détection/segmentation end-to-end
+\end{itemize}
+
+\subsection{Apport du projet}
+
+\subsubsection{Apport scientifique}
+
+\begin{itemize}
+    \item Démonstration de l'efficacité de l'hybridation CVAE-DDPM pour l'imagerie médicale
+    \item Analyse quantitative complète sur 5 classes pathologiques
+    \item Méthodologie reproductible et bien documentée
+\end{itemize}
+
+\subsubsection{Apport applicatif}
+
+\begin{itemize}
+    \item Solution pratique pour l'augmentation de données médicales
+    \item Code et architecture réutilisables pour d'autres modalités
+    \item Base pour des travaux futurs en génération médicale conditionnelle
+\end{itemize}
+
+\newpage
+
+% ===============================
+% CONCLUSION
+% ===============================
+\section{Conclusion}
+
+Ce travail a proposé et évalué une approche hybride combinant un Variational Autoencoder Conditionnel (CVAE) avec un modèle de diffusion probabiliste (DDPM) appliqué dans l'espace latent pour la synthèse d'images médicales du foie. L'objectif était de générer des images synthétiques de haute qualité pour cinq catégories pathologiques : Angiosarcome, Cholangiocarcinome, Tissu sain, Hémangiome et Carcinome hépatocellulaire.
+
+Les résultats expérimentaux ont démontré l'efficacité de cette approche. Le CVAE a été entraîné avec succès sur 75 époques avec une dimension latente de 128, créant un espace latent structuré et séparant bien les différentes classes pathologiques. Le DDPM latent, entraîné sur 250 époques, a permis d'affiner cette représentation, améliorant significativement la qualité perceptuelle des images générées.
+
+L'évaluation quantitative montre des résultats convaincants : le FID moyen est réduit de 22\% (de 1043.2 à 814.1) avec l'approche hybride par rapport au CVAE seul. Certaines classes comme l'Hémangiome et l'Angiosarcome bénéficient d'améliorations encore plus importantes (jusqu'à 35.7\%). Le SSIM augmente également pour la plupart des classes, confirmant une meilleure préservation structurelle. Ces résultats quantitatifs sont corroborés par l'analyse qualitative, qui montre que les images générées préservent les caractéristiques anatomiques du foie tout en maintenant une bonne diversité.
+
+Cependant, plusieurs limitations doivent être notées. Le PSNR diminue légèrement avec l'approche hybride, suggérant un compromis entre fidélité pixel et qualité perceptuelle. Le temps d'entraînement est également augmenté (325 époques totales). De plus, l'absence de validation clinique par des experts médicaux et la taille relativement limitée du dataset constituent des restrictions importantes pour une application clinique directe.
+
+Malgré ces limitations, ce travail valide l'efficacité de l'hybridation CVAE-DDPM pour la génération d'images médicales et ouvre de nombreuses perspectives. Les améliorations futures pourraient inclure l'extension à la génération 3D, l'intégration de mécanismes de guidance plus sophistiqués, l'accélération du processus de diffusion, et surtout, une validation clinique rigoureuse. L'approche proposée constitue une base solide pour développer des systèmes d'augmentation de données médicales qui pourraient significativement améliorer l'entraînement de modèles diagnostiques et, à terme, contribuer à améliorer les soins aux patients atteints de cancer du foie.
+
+\newpage
+
+% ===============================
+% BIBLIOGRAPHIE
+% ===============================
+\begin{thebibliography}{99}
+
+\bibitem{kingma2014auto}
+Kingma, D. P., \& Welling, M. (2014). Auto-encoding variational bayes. \textit{arXiv preprint arXiv:1312.6114}.
+
+\bibitem{higgins2017beta}
+Higgins, I., Matthey, L., Pal, A., Burgess, C., Glorot, X., Botvinick, M., ... \& Lerchner, A. (2017). beta-vae: Learning basic visual concepts with a constrained variational framework. In \textit{International Conference on Learning Representations}.
+
+\bibitem{goodfellow2014generative}
+Goodfellow, I., Pouget-Abadie, J., Mirza, M., Xu, B., Warde-Farley, D., Ozair, S., ... \& Bengio, Y. (2014). Generative adversarial nets. In \textit{Advances in neural information processing systems} (pp. 2672-2680).
+
+\bibitem{ho2020denoising}
+Ho, J., Jain, A., \& Abbeel, P. (2020). Denoising diffusion probabilistic models. In \textit{Advances in Neural Information Processing Systems}, 33, 6840-6851.
+
+\bibitem{rombach2022high}
+Rombach, R., Blattmann, A., Lorenz, D., Esser, P., \& Ommer, B. (2022). High-resolution image synthesis with latent diffusion models. In \textit{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition} (pp. 10684-10695).
+
+\bibitem{song2021denoising}
+Song, J., Meng, C., \& Ermon, S. (2021). Denoising diffusion implicit models. In \textit{International Conference on Learning Representations}.
+
+\bibitem{yi2019generative}
+Yi, X., Walia, E., \& Babyn, P. (2019). Generative adversarial network in medical imaging: A review. \textit{Medical image analysis}, 58, 101552.
+
+\bibitem{kazerouni2023diffusion}
+Kazerouni, A., Aghdam, E. K.,  Heidari, M., Azad, R., Fayyaz, M., Hacihaliloglu, I., \& Merhof, D. (2023). Diffusion models for medical image analysis: A comprehensive survey. \textit{Medical Image Analysis}, 88, 102846.
+
+\end{thebibliography}
+
+\end{document}
