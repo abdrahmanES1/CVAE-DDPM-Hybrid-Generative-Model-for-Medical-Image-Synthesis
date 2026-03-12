@@ -1,0 +1,15 @@
+torch>=2.0.0
+torchvision
+torchaudio
+diffusers
+transformers
+lpips
+scikit-image
+scipy
+openpyxl
+pandas
+numpy
+matplotlib
+seaborn
+tqdm
+Pillow

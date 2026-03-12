@@ -1,0 +1,11 @@
+Pipeline,Class,FID ↓,IS ↑,SSIM ↑,PSNR ↑,LPIPS ↓
+CVAE-only,Angiosarcoma,1076.2,1.00±0.00,0.263±0.082,13.0±1.5,0.508±0.049
+CVAE-only,Cholangiocarcinoma,907.9,1.00±0.00,0.225±0.078,12.1±1.4,0.519±0.057
+CVAE-only,Healthy,1181.4,1.00±0.00,0.267±0.049,12.9±1.4,0.501±0.043
+CVAE-only,Hemangioma,1180.3,1.00±0.00,0.287±0.059,13.2±1.2,0.512±0.043
+CVAE-only,Hepatocellular_Carcinoma,870.2,1.00±0.00,0.244±0.044,11.5±1.3,0.518±0.050
+CVAE+DDPM,Angiosarcoma,780.1,1.00±0.00,0.286±0.082,11.4±1.6,0.504±0.076
+CVAE+DDPM,Cholangiocarcinoma,810.7,1.00±0.00,0.267±0.098,11.3±1.5,0.513±0.086
+CVAE+DDPM,Healthy,934.0,1.00±0.00,0.284±0.080,12.5±2.2,0.496±0.095
+CVAE+DDPM,Hemangioma,758.8,1.00±0.00,0.255±0.078,11.7±1.4,0.502±0.064
+CVAE+DDPM,Hepatocellular_Carcinoma,786.7,1.00±0.00,0.226±0.053,10.8±1.1,0.516±0.073
